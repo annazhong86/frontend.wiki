@@ -116,8 +116,8 @@ async function foo(){
 * Promise被拒绝 -> 在reject函数处理该rejection -> rejectionhandled事件 -> 被派发到全局作用域(例如window)
 * Promise被拒绝 -> 没有提供rejct函数来处理该rejection -> unhandledrejection事件 -> 被派发到全局作用域(例如Worker)
 ## PromiseRejectionEvent事件的两个属性
-* promises属性，指向被驳回的Promise。
-* reason属性，用来说明Promise被驳回的原因。
+* promises属性，指向被驳回的Promise，只读。
+* reason属性，用来说明Promise被驳回的原因，只读。一个值或Object，传递给Promise.reject()。
 
 
 
