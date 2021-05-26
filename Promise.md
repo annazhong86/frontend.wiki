@@ -184,6 +184,7 @@ myFirstPromise.then(function (successMessage) {
     console.log("Yay! " + successMessage);
 });
 ```
+```
 function imgLoad(url) {
     // Create new promise with the Promise() constructor;
     // This has as its argument a function
@@ -230,6 +231,7 @@ imgLoad('promise.jpg').then(function (response) {
     console.log(Error);
 });
 ```
+```
 'use strict';
 var promiseCount = 0;
 function testPromise() {
@@ -264,10 +266,28 @@ function testPromise() {
     log.insertAdjacentHTML('beforeend', thisPromiseCount + ')Promise made (<small>同步代码结束</small><br />)')
 }
 ```
+# 在旧式回调API中创建Promise
+```
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+wait(10000).then(() => saySometing("10 seconds")).catch(failureCallback)
+```
+# 面试题
 
+## 手写Promise
+### Promise.resolve() 
+手动创建一个已经resolve的Promise快捷方式
+### Promise.reject() 
+手动创建一个已经reject的Promise的快捷方式
+### Promise.all(iterable)
+发起并行操作，然后等多个操作全部结束后进行下一步操作
+返回一个新的promise对象，该promise对象在iterable参数对象所有的promise对象都成功的时候才会触发成功。把一个包含iterable里所有promise返回值的数组作为成功回调的返回值，顺序跟iterable的顺序保持一致
+一旦有任何一个iterable里面的promise对象失败则立即触发该promise对象的失败，把iterable里第一个触发失败的promise对象的错误信息作为它的失败错误信息。
+```
+Promise.all([func1(), func2(), func3()])
+.then(([result1, result2, result3]) => {/* use result1, result2, result3 */});
+### Promise.allSettled(iterable)
 
-
-
+### Promise.race()
 
 
 # Reference links
