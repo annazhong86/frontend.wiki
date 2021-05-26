@@ -1,5 +1,9 @@
 # 使用Promise
 Promise是一个函数返回的对象， 代表了一个异步操作的最终完成或者失败， 可以在它上面绑定回调函数， 这样我们就不需要在一开始把回调函数作为参数传入这个函数了。
+Promise对象代表一个在这个promise被创建出来时不一定已知的值。
+Promise对象把异步操作最终的成功返回值或者失败原因和相应的处理程序关联起来。
+异步方法并不会立即返回最终的值， 而是返回一个promise， 以便在未来某个时候把值交给使用者。
+promise代表的是已经正在发生的进程。
 #### 旧案列
 ```
 //成功的回调函数
@@ -41,6 +45,8 @@ doSomething(function(result){
 }, failureCallback)
 ```
 ## Promise链
+因为uPromise.prototype.then和Promise.prototype.catch方法返回的是promise, 所以它们可以被链式调用。
+
 ```
     doSomething().then(function(result){
       return doSomethingElse(result);
@@ -54,6 +60,7 @@ doSomething(function(result){
     .catch(failureCallback);
     // catch(failureCallback)是then(null, failureCallback)的缩略形式。
 ```
+这些函数的终止状态决定着链式调用中下一个promise的"已敲定settled"状态是什么。 任何不是throw的终止都会创建一个“已决议resolved”状态， 而以throw终止则会创建一个“已拒绝”状态。
 ## 错误传递
 一遇到异常抛出，浏览器就会顺着Promise链寻找下一个onRejected失败回调函数或者由.catch指定的回调函数， 和以下同步代码的工作原理（执行过程）非常相似。
 ```
@@ -118,6 +125,148 @@ async function foo(){
 ## PromiseRejectionEvent事件的两个属性
 * promises属性，指向被驳回的Promise，只读。
 * reason属性，用来说明Promise被驳回的原因，只读。一个值或Object，传递给Promise.reject()。
+```
+window.onunhandledrejection = function (event) {
+    if (event.reason.code && event.reason.code == "Module not ready") {
+        window.requestIdleCallback(function (deadline) {
+            loadModule(event.reason.moduleName)
+                .then(performStartup)
+        });
+        event.preventDefault(); // 表明该promise已被处理
+    }
+}
+window.onrejectionhandled = function (e) {
+    console.log(e.reason)
+} 
+// 该处理都是全局的，因此不管源码如何， 所有的错误都会在同一个处理函数中被捕获并处理。
+```
+### 案列
+当使用Node.js时，有些依赖模块可能会有未被处理的rejected promises,这些都会在运行时打印到控制台， 你可以在自己的代码中捕获这些信息，然后添加与unhandledrejection相应的处理函数来做分析和处理， 或只是为了然你的输出更整洁。
+```
+window.addEventListener("unhandledrejection", event => {
+    /* 你可以在这里添加一些代码，以便检查
+        event.promise中promise和
+        event.reason中的rejection原因*/
+    event.preventDefault();
+}, false); 
+```
+# Promise的状态
+* 待定pending： 初始状态， 既没有被兑现， 也没有被拒绝
+* 已兑现fulfilled：意味着操作成功完成
+* 已拒绝rejected：意味着操作失败
+
+# 创建Promise
+想要某个函数拥有promise功能， 只需让其返回一个promise即可。
+```
+function myAsyncFunction(url) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", url);
+        xhr.onload = () => resolve(xhr.responseText);
+        xhr.onerror = () => reject(xhr.statusText);
+        xhr.send();
+    });
+};
+```
+# 示例
+```
+let myFirstPromise = new Promise(function (resolve, reject) {
+    //当异步代码执行成功时，我们才会调用resolve(...), 当异步代码失败时就会调用reject(...)
+    //在本例中， 我们使用setTimeout(...)来模拟异步代码， 实际编码时可能是XHR请求或是HTML5的以写API方法。
+    setTimeout(function () {
+        resolve("成功！"); //代码正常执行
+    }, 250);
+});
+
+myFirstPromise.then(function (successMessage) {
+    //successMessage的值是上面调用resolve(...)方法传入的值
+    //successMessage参数不一定非要是字符串类型
+    console.log("Yay! " + successMessage);
+});
+```
+function imgLoad(url) {
+    // Create new promise with the Promise() constructor;
+    // This has as its argument a function
+    //  with two parameters, resolve and reject
+    return new Promise(function (resolve, reject) {
+        // Standard XHR to load an image
+        var request = new XMLHttpRequest();
+        request.open('GET', url);
+        request.responseType = 'blob';
+        // When the request loads, check whether it was successful
+        request.onload = function () {
+            if (request.status === 200) {
+                // If successful, resolve the promise by passing back the request response
+                resolve(request.response);
+            } else {
+                // If it fails, reject the promise with a error message
+                reject(Error('Image didn\'t load successfully; error code:' + request.statusText));
+            }
+        };
+        request.onerror = function () {
+            // Also deal with the case when the entire request fails to begin with
+            // This is probably a network error, so reject the promise with an appropriate message
+            reject(Error('There was a network error'));
+        };
+        //  Send the request
+        request.send();
+    });
+}
+
+// Get a reference to the body element, and create a new image object
+var body = document.querySelector('body');
+var myImage = new Image();
+// Call the function with the URL we want to load, but then chain the 
+// promise then() method on to the end of it. This contains two callbacks
+imgLoad('promise.jpg').then(function (response) {
+    // The first runs when the promise resolves, with the request.response
+    // specified within the resolve() method.
+    var imageURL = window.URL.createObjectURL(response);
+    myImage.src = imageUrl;
+    body.appendChild(myImage);
+    //  The second runs whwn the promise 
+    //  is rejected, and logs the Error specified with the reject() method.
+}, function (Error) {
+    console.log(Error);
+});
+```
+'use strict';
+var promiseCount = 0;
+function testPromise() {
+    let thisPromiseCount = ++promiseCount;
+    let log = document.getElementById('log');
+    log.insertAdjacentHTML('beforeend', thisPromiseCount + ')开始(<small>同步代码开始</small>)<br />');
+    //新构建一个promise实例， 使用Promise实现每过一段时间给计数器加一的过程， 每一段时间间隔为1~3秒不等
+    let p1 = new Promise(
+        //resolve 函数在Promise成功或失败的时都可能被调用
+        (resolve, reject) => {
+            log.insertAdjacentHTML('beforeend', thisPromiseCount + ') Promise开始(<small>异步代码开始</small><br />)');
+            //创建一个异步调用
+            window.setTimeout(
+                function () {
+                    // 填充 Promise
+                    resolve(thisPromiseCount);
+                }, Math.random() * 2000 + 1000);
+        }
+    );
+    // Promise不论成功或失败都会调用then
+    // catch()只有当promise失败时才会调用
+    p1.then(
+        //记录填充值
+        function (val) {
+            log.insertAdjacentHTML('beforeend', val + ')Promise 已填充完毕(<small>异步代码结束</small><br />)');
+        })
+        .catch(
+            // 记录失败原因
+            (reason) => {
+                console.log('处理失败的promise (' + reason + ')');
+            });
+    log.insertAdjacentHTML('beforeend', thisPromiseCount + ')Promise made (<small>同步代码结束</small><br />)')
+}
+```
+
+
+
 
 
 
