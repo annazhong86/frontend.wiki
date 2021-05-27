@@ -45,7 +45,7 @@ doSomething(function(result){
 }, failureCallback)
 ```
 ## Promise链
-因为uPromise.prototype.then和Promise.prototype.catch方法返回的是promise, 所以它们可以被链式调用。
+因为Promise.prototype.then和Promise.prototype.catch方法返回的是promise, 所以它们可以被链式调用。
 
 ```
     doSomething().then(function(result){
@@ -271,12 +271,115 @@ function testPromise() {
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 wait(10000).then(() => saySometing("10 seconds")).catch(failureCallback)
 ```
-# 面试题
+## 面试题
 
 ## 手写Promise
+
+### Promise.prototype.then(onFulfilled, onRejected)
+如果调用then的Promise的状态发生改变，但是then中并没有关于这种状态的回调函数， 那么then将创建一个没有经过回调函数处理的新Promise对象， 这个新Promise只是简单地接受调用这个then的原Promise的终态作为它的终态。
+onFulfilled 如果不是函数， 则会在内部被替换为 x => x
+onRejected 如果该不是函数， 则会在内部被替换为一个"Thrower"函数
+当一个Promise完成或失败时， 返回函数将被异步调用（由当前的线程循环来调度完成）
+### Promise.prototype.catch()
+* 在异步函数中抛出的错误不会被catch捕获到
+```
+var p2 = new Promise(function (resolve, reject) {
+    setTimeout(function () {
+        throw 'Uncaught Exception!';
+    }, 1000);
+});
+
+p2.catch(function (e) {
+    console.log(e); //不会执行
+})
+```
+*在resolve()后面抛出的错误会被忽略
+```
+var p3 = new Promise(function (resolve, reject) {
+    resolve();
+    throw 'Silenced Exception!';
+});
+p3.catch(function (e) {
+    console.log(e); //不会执行
+})
+
+```
+### Promise.prototype.finally()
+```
+let isLoading = true;
+fetch(myRequest).then(function (rresponse) {
+    var contentType = response.headers.get("content-type");
+    if (contentType && contentType.includes("application/json")) {
+        return response.json();
+    }
+    throw new TypeError("Oops, we have't got JSON!");
+})
+    .then(function (json) {/* process your JSON further */ })
+    .catch(function (error) { console.log(error); })
+    .finally(function () { isLoading = false; });
+
+```
 ### Promise.resolve() 
 手动创建一个已经resolve的Promise快捷方式
+此函数将类Promise对象的多层嵌套展平。
+不要在解析为自身的thenable上调用Promise.resolve， 这将导致无限递归。
+与angular中的异步管道一起使用。
+```
+var original = Promise.resolve(33);
+var cast = Promise.resolve(original);
+cast.then(function (value) {
+    console.log('value: ' + value)
+});
 
+console.log('original === cast?' + (original === cast));
+// original === cast? true
+//value : 33
+```
+#### resolve thenable并抛出错误
+```
+//Resolve一个thenable对象
+var p1 = Promise.resolve({
+    then: function (onFulfill, onReject) { onFulfill('fulfilled!'); }
+});
+console.log(p1 instanceof Promise) // True, 这是一个Promise对象
+
+p1.then(function (v) {
+    console.log(v); //输出“fulfilled!”
+}, function (e) {
+    // 不会被调用
+});
+
+//Thenable在callback之前抛出异常
+// Promise rejects
+var thenable = {
+    then: function (resolve) {
+        throw new TypeError("Throwing");
+        resolve("Resolving");
+    }
+};
+
+var p2 = Promise.resolve(thenable);
+p2.then(function (v) {
+    //不会被调用
+}, function (e) {
+    console.log(e); // TypeError: Throwing
+});
+
+// Thenable在callback之后抛出异常
+// Promise resolves
+var thenable = {
+    then: function (resolve) {
+        resolve("Resolve");
+        throw new TypeError("Throwing");
+    }
+};
+var p3 = Promise.resolve(thenable);
+p3.then(function (v) {
+    console.log(v); //输出"Resolving"
+}, function (e) {
+    // 不会被调用
+})
+```
 ### Promise.reject() 
 手动创建一个已经reject的Promise的快捷方式
 
@@ -349,13 +452,26 @@ const promises = [promise1, promise2];
 Promise.allSettled(promises).
     then((results) => results.forEach((result) => console.log(result.status)));
 ```
-### Promise.race()
+### Promise.race(iterable)
+一旦迭代器中的某个promise解决或拒绝， 返回的promise就会解决或拒绝。
+如果传的迭代式空的， 则返回的promise将永远等待。
+```
+const promise1 = new Promise((resolve, reject) => {
+    setTimeout(resolve, 500, 'one');
+});
 
+const promise2 = new Promise((resolve, reject) => {
+    setTimeout(resolve, 100, 'two');
+});
+Promise.race([promise1, promise2]).then((value) => {
+    console.log(value);
+    //Both resolve, but promise2 is faster
+})
+```
 ### Promise.any(iterable)
 * 接收一个Promise可迭代对象， 只要其中的一个Promise成功， 就返回那个已经成功的promise.
 * 如果没有没有一个成功， 就返回一个失败的promise和AggregateError类型的实例。
-
-
+TC39第四阶段草案 --- 2021.5.27
 
 # Reference links
 * https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Guide/Using_promises
