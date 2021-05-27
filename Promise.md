@@ -276,18 +276,85 @@ wait(10000).then(() => saySometing("10 seconds")).catch(failureCallback)
 ## 手写Promise
 ### Promise.resolve() 
 手动创建一个已经resolve的Promise快捷方式
+
 ### Promise.reject() 
 手动创建一个已经reject的Promise的快捷方式
+
 ### Promise.all(iterable)
+彼此相互依赖或者在其中任何一个reject时立即结束。
 发起并行操作，然后等多个操作全部结束后进行下一步操作
 返回一个新的promise对象，该promise对象在iterable参数对象所有的promise对象都成功的时候才会触发成功。把一个包含iterable里所有promise返回值的数组作为成功回调的返回值，顺序跟iterable的顺序保持一致
 一旦有任何一个iterable里面的promise对象失败则立即触发该promise对象的失败，把iterable里第一个触发失败的promise对象的错误信息作为它的失败错误信息。
+#### 返回值
+* 参数为空： 已完成already resolved 状态的Promise
+* 不包含任何promise: 异步完成 asnychronously resolved Promise, Google Chrome58 返回已完成already resolved状态 的Promise。
+* 其他情况： 返回Pending的Promise， 这个返回的Promise之后会在所有的promise都完成或右一个失败时异步地变为完成或失败。
+* 返回值将会按照参数内的promise顺序排列， 而不是由调用promise的完成顺序决定。
 ```
 Promise.all([func1(), func2(), func3()])
 .then(([result1, result2, result3]) => {/* use result1, result2, result3 */});
-### Promise.allSettled(iterable)
+var p = Promise.all([1, 2, 3])
+var p2 = Promise.all([1, 2, 3, Promise.resolve(444)]);
+var p3 = Promise.all([1, 2, 3, Promise.reject(555)]);
 
+setTimeout(function () {
+    console.log(p);
+    console.log(p2);
+    console.log(p3);
+});
+```
+#### Promise.all的异步和同步
+当且仅当传入的可迭代对象为空时为同步
+```
+var p = Promise.all([]); // will be immediately resolved
+var p2 = Promise.all([1337, "hi"]); // non-promise values will be ignored, but the evaluation will be done asynchronously
+console.log(p);
+console.log(p2);
+setTimeout(function () {
+    console.log('the stack is now empty');
+    console.log(p2);
+});
+```
+#### Promise.all的快速返回失败行为
+```
+var p1 = new Promise((resolve, reject) => {
+    setTimeout(resolve, 1000, 'one')
+});
+var p2 = new Promise((resolve, reject) => {
+    setTimeout(resolve, 2000, 'two')
+});
+var p3 = new Promise((resolve, reject) => {
+    setTimeout(resolve, 3000, 'three')
+});
+var p4 = new Promise((resolve, reject) => {
+    setTimeout(resolve, 4000, 'four')
+});
+var p5 = new Promise((resolve, reject) => {
+    reject('reject');
+});
+Promise.all([p1, p2, p3, p4, p5]).then(values => {
+    console.log(values);
+}, reason => {
+    console.log(reason)
+});
+// "reject"
+```
+### Promise.allSettled(iterable)
+当您有多个彼此不依赖的异步任务成功完成时， 或者您总是想知道每个promise的结果时，通常使用它。
+```
+const promise1 = Promise.resolve(3);
+const promise2 = new Promise((resolve, reject) => setTimeout(reject, 100, 'foo'));
+const promises = [promise1, promise2];
+
+Promise.allSettled(promises).
+    then((results) => results.forEach((result) => console.log(result.status)));
+```
 ### Promise.race()
+
+### Promise.any(iterable)
+* 接收一个Promise可迭代对象， 只要其中的一个Promise成功， 就返回那个已经成功的promise.
+* 如果没有没有一个成功， 就返回一个失败的promise和AggregateError类型的实例。
+
 
 
 # Reference links
