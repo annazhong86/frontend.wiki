@@ -45,5 +45,14 @@ hypertext transport protocol 协议[超文本传输协议]， 协议详细规定
 
 # axios
 
+# CORS
+## CORS是什么？
+Cross-Origin Resource Sharing
+官方的跨域解决方案， 特点是不需要在客户端做任何的特殊操作，完全在服务器中进行处理。
+跨域资源共享标准新增了一组HTTP首部字段， 允许服务器生命哪些源站通过浏览器有权限访问哪些资源。
+## CORS怎么工作
+
+
+
 # Reference links
 https://www.bilibili.com/video/BV1WC4y1b78y?spm_id_from=pageDriver 
