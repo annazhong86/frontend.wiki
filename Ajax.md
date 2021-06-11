@@ -44,6 +44,23 @@ hypertext transport protocol 协议[超文本传输协议]， 协议详细规定
 # fetch
 
 # axios
+# 同源策略
+same-origin Policy 最早是由Netscape公司提出， 是浏览器的一种安全策略。
+同源： 协议、域名、端口号必须完全相同
+违背同源策略就是跨域。
+
+# JSONP
+JSON with padding 是一个非官方的跨域解决方案， 纯粹凭借程序员的聪明才智开发出来， 只支持get请求
+## JSONP怎么工作的？
+    在网页有一些标签天生具有跨域能力， 比如： img link iframe script.
+    JSONP就是利用script标签的跨域能力来发送请求的，
+## JSONP的使用
+* 动态创建一个script标签
+``` var script = document.createElement("script"); ```
+* 设置script的src， 设置回调函数
+``` script.src="http://localhost:3000/testAJAX?callback=abc";```
+* 将script插入到文档中
+``` document.body.appendChild(script);```
 
 # CORS
 ## CORS是什么？
